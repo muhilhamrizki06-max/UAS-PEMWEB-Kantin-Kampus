@@ -51,15 +51,3 @@ Projek UAS PEMWEB/
 └── img/
 ```
 
-## Cara Menjalankan (XAMPP)
-
-1. Letakkan folder project di dalam `htdocs` (mis. `D:\XAMPP\htdocs\pemrogweb2_1\Projek UAS PEMWEB`).
-2. Jalankan **Apache** dan **MySQL** melalui XAMPP Control Panel.
-3. Buka `http://localhost/phpmyadmin`, lalu import `database/database.sql`.
-4. Akses aplikasi di browser:
-   `http://localhost/pemrogweb2_1/Projek%20UAS%20PEMWEB/`
-
-## Akun Admin Default
-
-- **Email / NPM:** `admin@kantin.id` atau `00000000`
-- **Kata sandi:** `admin123`
