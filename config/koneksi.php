@@ -25,17 +25,23 @@ if (!defined('BASE_URL')) {
     define('BASE_URL', $segments ? '/' . implode('/', $segments) : '');
 }
 
-$host = "localhost";
-$user = "root";
-$pass = "";
-$db = "db_kantin";
+$host = getenv('DB_HOST') ?: "localhost";
+$user = getenv('DB_USER') ?: "root";
+$pass = getenv('DB_PASS') ?: "";
+$db   = getenv('DB_NAME') ?: "db_kantin";
 
-$koneksi = mysqli_connect($host, $user, $pass, $db);
+$koneksi = @mysqli_connect($host, $user, $pass, $db);
 
 if (!$koneksi) {
-    die("Koneksi database gagal: " . mysqli_connect_error());
+    if (getenv('APP_ENV') === 'wasmer') {
+        $koneksi = null;
+    } else {
+        die("Koneksi database gagal: " . mysqli_connect_error());
+    }
 }
-mysqli_set_charset($koneksi, "utf8mb4");
+if ($koneksi) {
+    mysqli_set_charset($koneksi, "utf8mb4");
+}
 
 // Pastikan kolom foto pada tabel artikel tersedia jika database sudah di-import sebelumnya
 try {
