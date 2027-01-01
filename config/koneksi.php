@@ -29,27 +29,35 @@ $host = getenv('DB_HOST') ?: "localhost";
 $user = getenv('DB_USER') ?: "root";
 $pass = getenv('DB_PASS') ?: "";
 $db   = getenv('DB_NAME') ?: "db_kantin";
+$is_wasmer = (getenv('APP_ENV') === 'wasmer');
 
-$koneksi = @mysqli_connect($host, $user, $pass, $db);
+$koneksi = null;
 
-if (!$koneksi) {
-    if (getenv('APP_ENV') === 'wasmer') {
-        $koneksi = null;
-    } else {
-        die("Koneksi database gagal: " . mysqli_connect_error());
+// Hindari timeout panjang di Wasmer jika belum ada DB eksternal yang di-set
+if (!($is_wasmer && getenv('DB_HOST') === false)) {
+    mysqli_report(MYSQLI_REPORT_OFF);
+    $mysqli = mysqli_init();
+    if ($mysqli) {
+        mysqli_options($mysqli, MYSQLI_OPT_CONNECT_TIMEOUT, 3);
+        $ok = @mysqli_real_connect($mysqli, $host, $user, $pass, $db);
+        if ($ok) {
+            $koneksi = $mysqli;
+            mysqli_set_charset($koneksi, "utf8mb4");
+        } elseif (!$is_wasmer) {
+            die("Koneksi database gagal: " . mysqli_connect_error());
+        }
     }
 }
+
+// Pastikan kolom foto pada tabel artikel tersedia jika database sudah terhubung
 if ($koneksi) {
-    mysqli_set_charset($koneksi, "utf8mb4");
-}
-
-// Pastikan kolom foto pada tabel artikel tersedia jika database sudah di-import sebelumnya
-try {
-    $cek_kolom_artikel = mysqli_query($koneksi, "SHOW COLUMNS FROM artikel LIKE 'foto'");
-    if ($cek_kolom_artikel && mysqli_num_rows($cek_kolom_artikel) === 0) {
-        mysqli_query($koneksi, "ALTER TABLE artikel ADD COLUMN foto VARCHAR(255) DEFAULT NULL AFTER isi");
+    try {
+        $cek_kolom_artikel = mysqli_query($koneksi, "SHOW COLUMNS FROM artikel LIKE 'foto'");
+        if ($cek_kolom_artikel && mysqli_num_rows($cek_kolom_artikel) === 0) {
+            mysqli_query($koneksi, "ALTER TABLE artikel ADD COLUMN foto VARCHAR(255) DEFAULT NULL AFTER isi");
+        }
+    } catch (mysqli_sql_exception | Throwable $e) {
+        // Abaikan jika tabel artikel belum dibuat
     }
-} catch (mysqli_sql_exception $e) {
-    // Abaikan jika tabel artikel belum dibuat
 }
 ?>
