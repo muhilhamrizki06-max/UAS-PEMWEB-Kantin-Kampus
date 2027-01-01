@@ -16,11 +16,23 @@ if ($identitas === '' || $password === '') {
     exit;
 }
 
+if (!($koneksi instanceof mysqli)) {
+    $_SESSION['error_login'] = "Mode pratinjau tanpa database aktif: login hanya tersedia di lingkungan dengan MySQL (XAMPP lokal).";
+    header("Location: " . BASE_URL . "/auth/login.php");
+    exit;
+}
+
 $stmt = mysqli_prepare($koneksi, "SELECT id_user, nama_lengkap, npm, email, password, foto, role, status FROM users WHERE npm = ? OR email = ? LIMIT 1");
+if (!$stmt) {
+    $_SESSION['error_login'] = "Gagal memproses permintaan login.";
+    header("Location: " . BASE_URL . "/auth/login.php");
+    exit;
+}
+
 mysqli_stmt_bind_param($stmt, "ss", $identitas, $identitas);
 mysqli_stmt_execute($stmt);
 $hasil = mysqli_stmt_get_result($stmt);
-$user  = mysqli_fetch_assoc($hasil);
+$user  = $hasil ? mysqli_fetch_assoc($hasil) : null;
 mysqli_stmt_close($stmt);
 
 if (!$user || !password_verify($password, $user['password'])) {
